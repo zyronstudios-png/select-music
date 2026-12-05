@@ -528,7 +528,7 @@ function build(){
   const useList=mode==='album'?!!id:!vid;
   const src=useList?`https://www.youtube.com/playlist?list=${id}`:`https://www.youtube.com/watch?v=${vid}`;
   const out=`/sdcard/${folder()}/`+(useList&&mode==='album'?'%(playlist_index)03d - ':'')+'%(title)s.%(ext)s';
-  cmd=`termux-setup-storage; pkg update -y && pkg install -y python ffmpeg && pip install -U yt-dlp && yt-dlp -x --audio-format mp3 --audio-quality 0 --embed-metadata -o '${out}' '${src}'`;
+  cmd=`termux-setup-storage; pkg upgrade -y && pkg install -y python ffmpeg && pip install -U yt-dlp && yt-dlp -x --audio-format mp3 --audio-quality 0 --embed-metadata -o '${out}' '${src}'`;
   $('#cmd').textContent=cmd;
 }
 $('#pl').oninput=()=>{const v=$('#pl').value;if(/[?&]list=/.test(v)&&mode!=='album'&&!/[?&]v=/.test(v))setMode('album');else if(!/[?&]list=/.test(v)&&/(v=|youtu\.be\/)/.test(v)&&mode!=='single')setMode('single');else build()};
