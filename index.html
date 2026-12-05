@@ -526,7 +526,8 @@ function build(){
   if(!v){$('#cmd').textContent='Paste a link above first.';return}
   if(!id&&!vid){$('#err').textContent='That doesn\'t look like a YouTube link.';$('#cmd').textContent='…';return}
   const useList=mode==='album'?!!id:!vid;
-  const src=useList?`https://www.youtube.com/playlist?list=${id}`:`https://www.youtube.com/watch?v=${vid}`;
+  const mixV=id&&/^RD/.test(id)?(vid||(id.length===13?id.slice(2):null)):null;
+  const src=useList?(mixV?`https://www.youtube.com/watch?v=${mixV}&list=${id}`:`https://www.youtube.com/playlist?list=${id}`):`https://www.youtube.com/watch?v=${vid}`;
   const out=`/sdcard/${folder()}/`+(useList&&mode==='album'?'%(playlist_index)03d - ':'')+'%(title)s.%(ext)s';
   cmd=`termux-setup-storage; pkg upgrade -y && pkg install -y python ffmpeg && pip install -U yt-dlp && yt-dlp -x --audio-format mp3 --audio-quality 0 --embed-metadata -o '${out}' '${src}'`;
   $('#cmd').textContent=cmd;
