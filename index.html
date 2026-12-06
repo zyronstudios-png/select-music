@@ -308,7 +308,13 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radiu
 .err:empty{display:none}
 .file{position:relative;display:block}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
-.dbody>.pill{width:100%}
+.dbody>.pill,.man>.pill{width:100%}
+.man{border-top:1px solid #222a3a;padding-top:10px;display:grid;gap:10px}
+.man>summary{cursor:pointer;color:var(--ice);font:700 14px "Chakra Petch";letter-spacing:.04em}
+.prog{height:8px;border:1px solid var(--ice);padding:1px}
+.prog i{display:block;height:100%;width:0;background:var(--ice);box-shadow:0 0 6px var(--ice);transition:width .3s}
+.dbody input[type=password]{width:100%;font:16px "Share Tech Mono";padding:11px 12px;border:1px solid #6d7a95;background:#030406;color:var(--ice)}
+#go[disabled]{opacity:.55;pointer-events:none}
 </style>
 <div class="modal" id="modal" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
@@ -323,7 +329,20 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radiu
       <input id="pl" type="url" inputmode="url" autocomplete="off" placeholder="https://youtube.com/playlist?list=…">
       <label class="nm" id="dnWrap">Disc name<input id="dn" type="text" maxlength="40" placeholder="My Disc"></label>
       <p class="err" id="err"></p>
-      <p class="step"><svg viewBox="0 0 100 100"><use href="#star"/></svg>2 · Download to your phone</p>
+      <p class="step"><svg viewBox="0 0 100 100"><use href="#star"/></svg>2 · Add it to the player</p>
+      <button class="pill" id="go"><span class="f"><i></i><span class="t">DOWNLOAD &amp; ADD</span></span></button>
+      <div class="prog" id="prog" hidden><i id="progBar"></i></div>
+      <p class="hint" id="goMsg">Downloads on the server, then saves to this phone for offline play.</p>
+      <details class="man" id="setD">
+        <summary>Server settings</summary>
+        <label class="nm">Server address<input id="srv" type="url" inputmode="url" autocomplete="off" placeholder="https://your-server.onrender.com"></label>
+        <label class="nm">Access code<input id="tok" type="password" autocomplete="off" placeholder="the ACCESS_TOKEN you set"></label>
+        <button class="pill" id="srvTest"><span class="f"><i></i><span class="t">TEST CONNECTION</span></span></button>
+        <p class="hint" id="srvMsg">Set this up once. See server/README.md in the repo.</p>
+      </details>
+      <details class="man">
+        <summary>No server? Manual method</summary>
+      <p class="step"><svg viewBox="0 0 100 100"><use href="#star"/></svg>Download to your phone</p>
       <div class="pills">
         <button class="pill" id="pIos" aria-pressed="true"><span class="f"><i></i><span class="t">IPHONE / IPAD</span></span></button>
         <button class="pill" id="pAnd" aria-pressed="false"><span class="f"><i></i><span class="t">ANDROID</span></span></button>
@@ -335,6 +354,7 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radiu
       <p class="step"><svg viewBox="0 0 100 100"><use href="#star"/></svg>3 · Import them</p>
       <label class="pill file"><span class="f"><i></i><span class="t">CHOOSE SONGS…</span></span><input type="file" id="files" multiple accept="audio/*,.mp3,.m4a,.aac,.mp4,.opus,.ogg,.wav,.webm"></label>
       <p class="hint" id="imp">Pick all the files in that folder. They're saved inside the app for offline play.</p>
+      </details>
     </div></div>
     <svg class="hn b" aria-hidden="true"><use href="#horn"/></svg>
   </div>
@@ -553,6 +573,73 @@ function build(){
 }
 $('#pl').oninput=()=>{const v=$('#pl').value;if(/[?&]list=/.test(v)&&mode!=='album'&&!/[?&]v=/.test(v))setMode('album');else if(!/[?&]list=/.test(v)&&/(v=|youtu\.be\/)/.test(v)&&mode!=='single')setMode('single');else build()};
 $('#dn').oninput=build;setPlat(plat);
+
+/* server download */
+const store={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const srvURL=()=>store.get('sm_srv').trim().replace(/\/+$/,'');
+$('#srv').value=store.get('sm_srv');$('#tok').value=store.get('sm_tok');
+if(!srvURL())$('#setD').open=true;
+$('#srv').oninput=()=>store.set('sm_srv',$('#srv').value.trim());
+$('#tok').oninput=()=>store.set('sm_tok',$('#tok').value.trim());
+function srvCheck(){
+  const u=srvURL();
+  if(!u)return'Add your server address in Server settings first.';
+  if(!/^https?:\/\//i.test(u))return'The server address must start with https://';
+  if(location.protocol==='https:'&&u.startsWith('http:')&&!/^http:\/\/(localhost|127\.)/.test(u))return'This app is on https, so the server address must be https too.';
+  if(!store.get('sm_tok'))return'Add your access code in Server settings first.';
+  return'';
+}
+async function api(path,opt){
+  const r=await fetch(srvURL()+path,{...opt,headers:{Authorization:'Bearer '+store.get('sm_tok'),'Content-Type':'application/json'}});
+  if(!r.ok){let m='Server error '+r.status;try{m=(await r.json()).error||m}catch(e){}throw new Error(m)}
+  return r;
+}
+$('#srvTest').onclick=async()=>{
+  const bad=srvCheck(),m=$('#srvMsg');if(bad){m.textContent=bad;return}
+  m.textContent='Connecting… (a sleeping server can take a minute)';
+  try{const r=await(await api('/api/health')).json();m.textContent=r.authed?'Connected.':'Server found, but the access code is wrong.'}
+  catch(e){m.textContent='Couldn\'t reach the server. Check the address.'}
+};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let busy=false;
+$('#go').onclick=async()=>{
+  if(busy)return;
+  const msg=$('#goMsg'),bar=$('#progBar'),pr=$('#prog');
+  const link=$('#pl').value.trim();
+  if(!link){$('#err').textContent='Paste a YouTube link first.';return}
+  build();if(!cmd){return}
+  const bad=srvCheck();if(bad){msg.textContent=bad;$('#setD').open=true;return}
+  busy=true;$('#go').disabled=true;pr.hidden=false;bar.style.width='3%';
+  try{
+    msg.textContent='Starting… (a sleeping server can take a minute)';
+    const {id}=await(await api('/api/jobs',{method:'POST',body:JSON.stringify({url:link,mode})})).json();
+    const got=new Set();let n=0,fail=0,d=null,single=mode==='single';const t0=Date.now();
+    for(;;){
+      const j=await(await api('/api/jobs/'+id)).json();
+      if(j.state==='error')throw new Error(j.error||'Download failed');
+      const items=j.items||[];
+      if(d===null&&!single&&items.length){const typed=$('#dn').value.trim();d=typed?discName():((j.title||'').replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,40)||'My Disc')}
+      for(const it of items){
+        if(it.state==='error'&&!got.has(it.i)){got.add(it.i);fail++;continue}
+        if(it.state!=='done'||got.has(it.i))continue;
+        msg.textContent=`Saving "${it.title}"…`;
+        const r=await api('/api/jobs/'+id+'/files/'+it.i);
+        const blob=new Blob([await r.arrayBuffer()],{type:it.mime||'audio/mp4'});
+        const o=await addT({disc:single?'':d,single,title:it.title,artist:it.artist||'',ord:single?null:it.i,blob,added:t0+n});
+        tracks.push(o);got.add(it.i);n++;
+        if(!single)sel=d;render();
+      }
+      const total=items.length||1;bar.style.width=Math.max(3,Math.round(got.size/total*100))+'%';
+      if(j.state==='done'&&got.size>=items.length)break;
+      if(!items.length)msg.textContent='Reading the link…';
+      else if(j.state!=='done')msg.textContent=`Downloading ${Math.min(got.size+1,total)} of ${total}…`;
+      await wait(1500);
+    }
+    bar.style.width='100%';
+    msg.textContent=n?(single?`Added ${n} single${n===1?'':'s'}. Close this to play.`:`Added ${n} song${n===1?'':'s'} to "${d}". Close this and tap the case.`)+(fail?` ${fail} couldn't be downloaded.`:''):'Nothing could be downloaded from that link.';
+  }catch(e){msg.textContent=e.message==='Failed to fetch'?'Couldn\'t reach the server. Check the address in Server settings.':e.message}
+  busy=false;$('#go').disabled=false;
+};
 $('#copy').onclick=async e=>{
   const lab=e.currentTarget.querySelector('.t');if(!cmd){$('#err').textContent='Paste a YouTube link first.';return}
   try{await navigator.clipboard.writeText(cmd);lab.textContent='COPIED!'}

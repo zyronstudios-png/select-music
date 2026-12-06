@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: molly-musix-server
+    runtime: docker
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: ./server
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: ACCESS_TOKEN
+        generateValue: true
