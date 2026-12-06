@@ -324,12 +324,16 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radiu
       <label class="nm" id="dnWrap">Disc name<input id="dn" type="text" maxlength="40" placeholder="My Disc"></label>
       <p class="err" id="err"></p>
       <p class="step"><svg viewBox="0 0 100 100"><use href="#star"/></svg>2 · Download to your phone</p>
-      <p class="hint">Android: open <a href="https://f-droid.org/packages/com.termux/" target="_blank" rel="noopener">Termux</a> (from F-Droid), paste this and press Enter. Allow storage access when asked.</p>
+      <div class="pills">
+        <button class="pill" id="pIos" aria-pressed="true"><span class="f"><i></i><span class="t">IPHONE / IPAD</span></span></button>
+        <button class="pill" id="pAnd" aria-pressed="false"><span class="f"><i></i><span class="t">ANDROID</span></span></button>
+      </div>
+      <p class="hint" id="pHint"></p>
       <pre id="cmd">Paste a link above first.</pre>
       <button class="pill" id="copy"><span class="f"><i></i><span class="t">COPY COMMAND</span></span></button>
-      <p class="hint">Songs land in <b id="dnShow">Download/MollyMusix/My Disc</b>. You're done when Termux shows the <code>$</code> prompt again.</p>
+      <p class="hint" id="pDone">Songs land in <b id="dnShow">Download/MollyMusix/My Disc</b>.</p>
       <p class="step"><svg viewBox="0 0 100 100"><use href="#star"/></svg>3 · Import them</p>
-      <label class="pill file"><span class="f"><i></i><span class="t">CHOOSE SONGS…</span></span><input type="file" id="files" multiple accept="audio/*,.mp3,.m4a,.opus,.ogg,.wav,.webm"></label>
+      <label class="pill file"><span class="f"><i></i><span class="t">CHOOSE SONGS…</span></span><input type="file" id="files" multiple accept="audio/*,.mp3,.m4a,.aac,.mp4,.opus,.ogg,.wav,.webm"></label>
       <p class="hint" id="imp">Pick all the files in that folder. They're saved inside the app for offline play.</p>
     </div></div>
     <svg class="hn b" aria-hidden="true"><use href="#horn"/></svg>
@@ -503,7 +507,8 @@ $('#bNext').onclick=next;$('#nNext').onclick=next;$('#bPrev').onclick=prev;$('#n
 $('#npGo').onclick=()=>$('.dev').scrollIntoView({behavior:'smooth'});
 $('#bShuf').onclick=e=>{shuf=!shuf;e.currentTarget.setAttribute('aria-pressed',shuf)};
 $('#bLoop').onclick=e=>{loop=!loop;e.currentTarget.setAttribute('aria-pressed',loop)};
-try{const ms=navigator.mediaSession;ms.setActionHandler('play',()=>au.play());ms.setActionHandler('pause',()=>au.pause());ms.setActionHandler('nexttrack',next);ms.setActionHandler('previoustrack',prev)}catch(e){}
+try{const ms=navigator.mediaSession;ms.setActionHandler('play',()=>au.play());ms.setActionHandler('pause',()=>au.pause());ms.setActionHandler('nexttrack',next);ms.setActionHandler('previoustrack',prev);ms.setActionHandler('seekto',d=>{if(d.seekTime!=null)au.currentTime=d.seekTime})}catch(e){}
+au.onloadedmetadata=au.ondurationchange=()=>{try{if(au.duration&&isFinite(au.duration))navigator.mediaSession.setPositionState({duration:au.duration,position:au.currentTime,playbackRate:au.playbackRate})}catch(e){}};
 
 /* load dialog */
 const modal=$('#modal');
@@ -515,8 +520,18 @@ function setMode(m){mode=m;$('#mAlb').setAttribute('aria-pressed',m==='album');$
   $('#imp').textContent=m==='album'?'Pick all the files in that folder. They become one disc.':'Pick the songs. Each one becomes its own CD single.';build()}
 $('#mAlb').onclick=()=>setMode('album');$('#mSing').onclick=()=>setMode('single');
 const discName=()=>($('#dn').value.trim().replace(/[^\p{L}\p{N} _-]/gu,'').trim())||'My Disc';
-const folder=()=>'Download/MollyMusix/'+(mode==='album'?discName():'Singles');
+const sub=()=>mode==='album'?discName():'Singles';
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let plat=IOS||!/Android/i.test(navigator.userAgent)?'ios':'and';
+const folder=()=>plat==='ios'?'Files › On My iPhone › a-Shell › MollyMusix/'+sub():'Download/MollyMusix/'+sub();
 let cmd='';
+function setPlat(p){plat=p;$('#pIos').setAttribute('aria-pressed',p==='ios');$('#pAnd').setAttribute('aria-pressed',p==='and');
+  $('#pHint').innerHTML=p==='ios'
+    ?'Install <a href="https://apps.apple.com/app/id1473805438" target="_blank" rel="noopener">a-Shell</a> (free, App Store). Open it, paste this, press Return. The first run installs yt-dlp, so give it a minute.'
+    :'Open <a href="https://f-droid.org/packages/com.termux/" target="_blank" rel="noopener">Termux</a> (from F-Droid), paste this and press Enter. Allow storage access when asked.';
+  $('#pDone').innerHTML=(p==='ios'?'Songs land in the Files app: ':'Songs land in ')+'<b id="dnShow"></b>. '+(p==='ios'?'Wait for the prompt to come back before importing.':'You\'re done when Termux shows the <code>$</code> prompt again.');
+  build()}
+$('#pIos').onclick=()=>setPlat('ios');$('#pAnd').onclick=()=>setPlat('and');
 function build(){
   const v=$('#pl').value.trim();let id=null,vid=null;
   $('#dnShow').textContent=folder();
@@ -528,12 +543,16 @@ function build(){
   const useList=mode==='album'?!!id:!vid;
   const mixV=id&&/^RD/.test(id)?(vid||(id.length===13?id.slice(2):null)):null;
   const src=useList?(mixV?`https://www.youtube.com/watch?v=${mixV}&list=${id}`:`https://www.youtube.com/playlist?list=${id}`):`https://www.youtube.com/watch?v=${vid}`;
-  const out=`/sdcard/${folder()}/`+(useList&&mode==='album'?'%(playlist_index)03d - ':'')+'%(title)s.%(ext)s';
-  cmd=`termux-setup-storage; pkg upgrade -y && pkg install -y python ffmpeg && pip install -U yt-dlp && yt-dlp -x --audio-format mp3 --audio-quality 0 --embed-metadata -o '${out}' '${src}'`;
+  const out=`/sdcard/Download/MollyMusix/${sub()}/`+(useList&&mode==='album'?'%(playlist_index)03d - ':'')+'%(title)s.%(ext)s';
+  const tpl=(useList&&mode==='album'?'%(playlist_index)03d - ':'')+'%(title)s.%(ext)s';
+  /* iOS: a-Shell has no ffmpeg step, so grab YouTube's native m4a audio (plays in Safari, no conversion) */
+  cmd=plat==='ios'
+    ?`pip install -U yt-dlp && python3 -m yt_dlp -f 'bestaudio[ext=m4a]/bestaudio' --no-mtime -P "$HOME/Documents/MollyMusix/${sub()}" -o '${tpl}' '${src}'`
+    :`termux-setup-storage; pkg upgrade -y && pkg install -y python ffmpeg && pip install -U yt-dlp && yt-dlp -x --audio-format mp3 --audio-quality 0 --embed-metadata -o '${out}' '${src}'`;
   $('#cmd').textContent=cmd;
 }
 $('#pl').oninput=()=>{const v=$('#pl').value;if(/[?&]list=/.test(v)&&mode!=='album'&&!/[?&]v=/.test(v))setMode('album');else if(!/[?&]list=/.test(v)&&/(v=|youtu\.be\/)/.test(v)&&mode!=='single')setMode('single');else build()};
-$('#dn').oninput=build;
+$('#dn').oninput=build;setPlat(plat);
 $('#copy').onclick=async e=>{
   const lab=e.currentTarget.querySelector('.t');if(!cmd){$('#err').textContent='Paste a YouTube link first.';return}
   try{await navigator.clipboard.writeText(cmd);lab.textContent='COPIED!'}
