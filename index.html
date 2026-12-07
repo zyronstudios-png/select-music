@@ -729,14 +729,14 @@ $('#go').onclick=async()=>{
   try{
     msg.textContent='Starting… (a sleeping server can take a minute)';
     const {id}=await(await api('/api/jobs',{method:'POST',body:JSON.stringify({url:link,mode})})).json();
-    const got=new Set();let n=0,fail=0,d=null,single=mode==='single';const t0=Date.now();
+    window.__why='';const got=new Set();let n=0,fail=0,d=null,single=mode==='single';const t0=Date.now();
     for(;;){
       const j=await(await api('/api/jobs/'+id)).json();
       if(j.state==='error')throw new Error(j.error||'Download failed');
       const items=j.items||[];
       if(d===null&&!single&&items.length){const typed=$('#dn').value.trim();d=typed?discName():((j.title||'').replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,40)||'My Disc')}
       for(const it of items){
-        if(it.state==='error'&&!got.has(it.i)){got.add(it.i);fail++;continue}
+        if(it.state==='error'&&!got.has(it.i)){got.add(it.i);fail++;if(!window.__why)window.__why=it.error||'';continue}
         if(it.state!=='done'||got.has(it.i))continue;
         msg.textContent=`Saving "${it.title}"…`;
         const r=await api('/api/jobs/'+id+'/files/'+it.i);
@@ -752,7 +752,7 @@ $('#go').onclick=async()=>{
       await wait(1500);
     }
     bar.style.width='100%';
-    msg.textContent=n?(single?`Added ${n} single${n===1?'':'s'}. Close this to play.`:`Added ${n} song${n===1?'':'s'} to "${d}". Close this and tap the case.`)+(fail?` ${fail} couldn't be downloaded.`:''):'Nothing could be downloaded from that link.';
+    msg.textContent=n?(single?`Added ${n} single${n===1?'':'s'}. Close this to play.`:`Added ${n} song${n===1?'':'s'} to "${d}". Close this and tap the case.`)+(fail?` ${fail} couldn't be downloaded.`:''):'Nothing could be downloaded from that link.'+(window.__why?' Reason: '+window.__why.slice(0,180):'');
   }catch(e){msg.textContent=e.message==='Failed to fetch'?'Couldn\'t reach the server. Check the address in Server settings.':e.message}
   busy=false;$('#go').disabled=false;
 };

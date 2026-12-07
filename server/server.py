@@ -339,6 +339,7 @@ def run_job(job):
                 else:
                     it["state"] = "error"
                     it["error"] = err or "failed"
+                    print(f"[fail] {it['title']!r}: {it['error']}", flush=True)
             job["state"] = "done"
         except Exception as e:  # noqa: BLE001
             job["state"] = "error"
