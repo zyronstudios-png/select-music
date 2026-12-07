@@ -393,8 +393,8 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radiu
         <button class="pill" id="mAlb" aria-pressed="true"><span class="f"><i></i><span class="t">PLAYLIST DISC</span></span></button>
         <button class="pill" id="mSing" aria-pressed="false"><span class="f"><i></i><span class="t">SINGLES</span></span></button>
       </div>
-      <p class="step"><svg viewBox="0 0 100 100"><use href="#star"/></svg>1 · Paste a YouTube link</p>
-      <input id="pl" type="url" inputmode="url" autocomplete="off" placeholder="https://youtube.com/playlist?list=…">
+      <p class="step"><svg viewBox="0 0 100 100"><use href="#star"/></svg>1 · Paste a YouTube, Spotify or Apple Music link</p>
+      <input id="pl" type="url" inputmode="url" autocomplete="off" placeholder="YouTube, Spotify or Apple Music link…">
       <label class="nm" id="dnWrap">Disc name<input id="dn" type="text" maxlength="40" placeholder="My Disc"></label>
       <p class="err" id="err"></p>
       <p class="step"><svg viewBox="0 0 100 100"><use href="#star"/></svg>2 · Add it to the player</p>
@@ -624,6 +624,14 @@ function stopP(){au.pause();try{au.currentTime=0}catch(e){}}
 function toggle(){if(!cur){activate();return}au.paused?au.play().catch(()=>{}):au.pause()}
 const sk=$('#seek');const setP=v=>sk.style.setProperty('--p',(v/10)+'%');
 au.onplay=au.onpause=spin;
+/* keep playing with the screen off / app in background */
+try{navigator.audioSession.type='playback'}catch(e){}
+const keepAlive=()=>{try{if(typeof ctx!=="undefined"&&ctx&&ctx.state!=="running"&&!au.paused)ctx.resume()}catch(e){}};
+au.addEventListener('play',()=>{try{navigator.audioSession.type='playback'}catch(e){}try{navigator.mediaSession.playbackState='playing'}catch(e){}keepAlive()});
+au.addEventListener('pause',()=>{try{navigator.mediaSession.playbackState='paused'}catch(e){}});
+document.addEventListener('visibilitychange',()=>{keepAlive();if(document.hidden&&au.paused&&wantPlay&&!au.ended){au.play().catch(()=>{})}});
+addEventListener('pagehide',keepAlive);
+let wantPlay=false;au.addEventListener('play',()=>wantPlay=true);au.addEventListener('pause',()=>{if(!document.hidden)wantPlay=false});au.addEventListener('ended',()=>wantPlay=true);
 au.onended=()=>{if(shuf||qi<q.length-1||loop)next(true);else stopP()};
 au.ontimeupdate=()=>{const c=fmt(au.currentTime),d=fmt(au.duration);$('#tCur').textContent=$('#tCur2').textContent=c;$('#tDur').textContent=$('#tDur2').textContent=d;if(!drag&&au.duration){sk.value=au.currentTime/au.duration*1000;setP(sk.value)}};
 sk.oninput=()=>{drag=true;setP(sk.value);if(au.duration)$('#tCur2').textContent=fmt(sk.value/1000*au.duration)};
@@ -658,9 +666,11 @@ function setPlat(p){plat=p;$('#pIos').setAttribute('aria-pressed',p==='ios');$('
   $('#pDone').innerHTML=(p==='ios'?'Songs land in the Files app: ':'Songs land in ')+'<b id="dnShow"></b>. '+(p==='ios'?'Wait for the prompt to come back before importing.':'You\'re done when Termux shows the <code>$</code> prompt again.');
   build()}
 $('#pIos').onclick=()=>setPlat('ios');$('#pAnd').onclick=()=>setPlat('and');
+const extKind=v=>{try{const u=new URL(v),h=u.hostname;if(h==='open.spotify.com')return /\/track\//.test(u.pathname)?'single':'album';if(h==='music.apple.com')return (/\/song\//.test(u.pathname)||u.searchParams.get('i'))?'single':'album'}catch(e){}return null};
 function build(){
   const v=$('#pl').value.trim();let id=null,vid=null;
   $('#dnShow').textContent=folder();
+  if(extKind(v)){$('#err').textContent='';cmd='server';$('#cmd').textContent='Spotify and Apple Music links are handled by the Molly Musix server: press Download & Add. Each song is matched on YouTube and saved for offline play.';return}
   try{const u=new URL(v);id=u.searchParams.get('list');vid=u.searchParams.get('v')||(u.hostname.endsWith('youtu.be')?u.pathname.slice(1):null)}catch(e){}
   if(id&&!/^[\w-]+$/.test(id))id=null;if(vid&&!/^[\w-]{6,20}$/.test(vid))vid=null;
   $('#err').textContent='';cmd='';
@@ -677,7 +687,7 @@ function build(){
     :`termux-setup-storage; pkg upgrade -y && pkg install -y python ffmpeg && pip install -U yt-dlp && yt-dlp -x --audio-format mp3 --audio-quality 0 --embed-metadata -o '${out}' '${src}'`;
   $('#cmd').textContent=cmd;
 }
-$('#pl').oninput=()=>{const v=$('#pl').value;if(/[?&]list=/.test(v)&&mode!=='album'&&!/[?&]v=/.test(v))setMode('album');else if(!/[?&]list=/.test(v)&&/(v=|youtu\.be\/)/.test(v)&&mode!=='single')setMode('single');else build()};
+$('#pl').oninput=()=>{const v=$('#pl').value;const ek=extKind(v);if(ek){if(mode!==ek)setMode(ek);else build()}else if(/[?&]list=/.test(v)&&mode!=='album'&&!/[?&]v=/.test(v))setMode('album');else if(!/[?&]list=/.test(v)&&/(v=|youtu\.be\/)/.test(v)&&mode!=='single')setMode('single');else build()};
 $('#dn').oninput=build;setPlat(plat);
 
 /* server download */
@@ -712,7 +722,7 @@ $('#go').onclick=async()=>{
   if(busy)return;
   const msg=$('#goMsg'),bar=$('#progBar'),pr=$('#prog');
   const link=$('#pl').value.trim();
-  if(!link){$('#err').textContent='Paste a YouTube link first.';return}
+  if(!link){$('#err').textContent='Paste a link first.';return}
   build();if(!cmd){return}
   const bad=srvCheck();if(bad){msg.textContent=bad;$('#setD').open=true;return}
   busy=true;$('#go').disabled=true;pr.hidden=false;bar.style.width='3%';

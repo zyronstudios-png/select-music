@@ -16,6 +16,7 @@ Environment:
   YTDLP_ARGS     extra yt-dlp flags, e.g. "--cookies /data/cookies.txt"
 """
 import hmac
+import html as htmllib
 import json
 import os
 import re
@@ -24,6 +25,7 @@ import shutil
 import subprocess
 import threading
 import time
+import urllib.request
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -95,47 +97,248 @@ def canonical(url, mode):
     return None
 
 
+UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 "
+      "(KHTML, like Gecko) Version/17.0 Safari/605.1.15")
+PAGE_HOSTS = ("open.spotify.com", "music.apple.com", "embed.music.apple.com")
+SPOTIFY_PATH = re.compile(r"^/(?:intl-[a-zA-Z-]+/)?(playlist|album|track)/([A-Za-z0-9]{10,30})/?$")
+
+
+def classify(url, mode):
+    """What was pasted? Returns a spec dict for YouTube, Spotify or Apple Music, or None."""
+    try:
+        u = urlparse(url.strip())
+    except Exception:
+        return None
+    host = (u.hostname or "").lower()
+    if u.scheme not in ("http", "https"):
+        return None
+    if host == "open.spotify.com":
+        m = SPOTIFY_PATH.match(u.path)
+        return {"kind": "spotify", "type": m.group(1), "id": m.group(2)} if m else None
+    if host == "music.apple.com":
+        parts = [p for p in u.path.split("/") if p]
+        if (len(parts) >= 3 and re.fullmatch(r"[a-z]{2}", parts[0]) and parts[1] in ("album", "playlist", "song")
+                and all(re.fullmatch(r"[^\s/?#]+", p) for p in parts[:4])):
+            i = (parse_qs(u.query).get("i") or [None])[0]
+            if i and not re.fullmatch(r"\d{4,20}", i):
+                i = None
+            return {"kind": "apple", "url": "https://music.apple.com/" + "/".join(parts[:4]), "song": i,
+                    "single": parts[1] == "song" or bool(i)}
+        return None
+    src = canonical(url, mode)
+    return {"kind": "yt", "src": src} if src else None
+
+
+class _SameSiteOnly(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        p = urlparse(newurl)
+        if p.scheme != "https" or (p.hostname or "").lower() not in PAGE_HOSTS:
+            raise RuntimeError("Unexpected redirect")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def fetch_page(url, limit=6_000_000):
+    """Fetch a public Spotify / Apple Music page. Only those hosts, https only."""
+    p = urlparse(url)
+    if p.scheme != "https" or (p.hostname or "").lower() not in PAGE_HOSTS:
+        raise RuntimeError("Unsupported link")
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "en-US,en;q=0.9"})
+    opener = urllib.request.build_opener(_SameSiteOnly)
+    with opener.open(req, timeout=25) as r:
+        return r.read(limit).decode("utf-8", "replace")
+
+
+def walk(o):
+    """Yield every dict inside a nested JSON value."""
+    if isinstance(o, dict):
+        yield o
+        for v in o.values():
+            yield from walk(v)
+    elif isinstance(o, list):
+        for v in o:
+            yield from walk(v)
+
+
+def tidy(s):
+    return re.sub(r"\s+", " ", (s or "").replace("\xa0", " ")).strip()
+
+
+def spotify_tracks(kind, sid):
+    page = fetch_page(f"https://open.spotify.com/embed/{kind}/{sid}")
+    m = re.search(r'<script[^>]*id="__NEXT_DATA__"[^>]*>(.*?)</script>', page, re.S)
+    if not m:
+        raise RuntimeError("Couldn't read that Spotify link. Is it public?")
+    data = json.loads(m.group(1))
+    ent = next((d for d in walk(data) if isinstance(d.get("trackList"), list)), None)
+    out, title = [], ""
+    if ent:
+        title = tidy(ent.get("name") or ent.get("title"))
+        for t in ent["trackList"]:
+            if not isinstance(t, dict):
+                continue
+            name = tidy(t.get("title") or t.get("name"))
+            artist = tidy(t.get("subtitle")) or ", ".join(
+                tidy(a.get("name")) for a in (t.get("artists") or []) if isinstance(a, dict))
+            if name:
+                out.append({"title": name, "artist": artist, "dur": (t.get("duration") or 0) / 1000 or None})
+    else:
+        ent = next((d for d in walk(data) if d.get("type") == "track" and (d.get("name") or d.get("title"))), None) \
+            or next((d for d in walk(data) if d.get("name") and isinstance(d.get("artists"), list)), None)
+        if ent:
+            name = tidy(ent.get("name") or ent.get("title"))
+            artist = ", ".join(tidy(a.get("name")) for a in (ent.get("artists") or []) if isinstance(a, dict)) \
+                or tidy(ent.get("subtitle"))
+            out.append({"title": name, "artist": artist, "dur": (ent.get("duration") or 0) / 1000 or None})
+            title = name
+    return title, out
+
+
+def iso_dur(s):
+    m = re.fullmatch(r"PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?", s or "")
+    if not m or not any(m.groups()):
+        return None
+    h, mi, se = (float(x) if x else 0 for x in m.groups())
+    return h * 3600 + mi * 60 + se
+
+
+def ld_artist(o):
+    a = o.get("byArtist") or o.get("author") or o.get("creator")
+    if isinstance(a, list):
+        return ", ".join(tidy(x.get("name") if isinstance(x, dict) else str(x)) for x in a)
+    if isinstance(a, dict):
+        return tidy(a.get("name"))
+    return tidy(a) if isinstance(a, str) else ""
+
+
+def apple_tracks(spec):
+    page = fetch_page(spec["url"])
+    title, out = "", []
+    for b in re.findall(r'<script[^>]*type="application/ld\+json"[^>]*>(.*?)</script>', page, re.S):
+        try:
+            d = json.loads(b)
+        except ValueError:
+            continue
+        for o in (d if isinstance(d, list) else [d]):
+            if not isinstance(o, dict):
+                continue
+            typ = o.get("@type")
+            typ = typ[0] if isinstance(typ, list) and typ else typ
+            if typ in ("MusicAlbum", "MusicPlaylist"):
+                title = title or tidy(o.get("name"))
+                fallback = ld_artist(o)
+                for t in o.get("track") or []:
+                    if isinstance(t, dict) and t.get("name"):
+                        out.append({"title": tidy(t["name"]), "artist": ld_artist(t) or fallback,
+                                    "dur": iso_dur(t.get("duration")), "url": t.get("url") or ""})
+            elif typ == "MusicRecording" and o.get("name"):
+                title = title or tidy(o["name"])
+                out.append({"title": tidy(o["name"]), "artist": ld_artist(o),
+                            "dur": iso_dur(o.get("duration")), "url": o.get("url") or ""})
+    if not out:  # fallback: the page's embedded app data
+        m = re.search(r'<script[^>]*id="serialized-server-data"[^>]*>(.*?)</script>', page, re.S)
+        if m:
+            try:
+                seen = set()
+                for d in walk(json.loads(m.group(1))):
+                    if isinstance(d.get("title"), str) and isinstance(d.get("artistName"), str):
+                        key = (d["title"], d["artistName"])
+                        if key not in seen:
+                            seen.add(key)
+                            dur = d.get("duration")
+                            out.append({"title": tidy(d["title"]), "artist": tidy(d["artistName"]),
+                                        "dur": dur / 1000 if isinstance(dur, (int, float)) and dur > 1000 else None,
+                                        "url": ""})
+            except ValueError:
+                pass
+        if not title:
+            t = re.search(r'<meta[^>]+property="og:title"[^>]+content="([^"]*)"', page)
+            title = tidy(htmllib.unescape(t.group(1))) if t else ""
+            title = re.sub(r"\s+(on|by)\s+Apple\s*Music.*$", "", title, flags=re.I)
+    if spec.get("song"):
+        out = [t for t in out if "i=" + spec["song"] in t.get("url", "")] or out[:0]
+        if not out:
+            raise RuntimeError("Couldn't find that song on the Apple Music page")
+    return title, out
+
+
 def clean_artist(a):
     return re.sub(r"\s*-\s*Topic$", "", a or "").strip()
+
+
+def list_youtube(job):
+    r = subprocess.run(
+        [YTDLP, "--no-warnings", "--flat-playlist", "--playlist-end", str(MAX_ITEMS),
+         "-J", *FLAGS, *EXTRA, "--", job["spec"]["src"]],
+        capture_output=True, text=True, timeout=180)
+    if r.returncode != 0:
+        raise RuntimeError(last_line(r.stderr) or "Couldn't read that link")
+    meta = json.loads(r.stdout)
+    entries = [e for e in (meta.get("entries") or [meta]) if e and e.get("id")]
+    if not entries:
+        raise RuntimeError("Nothing to download there")
+    return meta.get("title") or "", [
+        {"id": e["id"], "title": e.get("title") or e["id"],
+         "artist": clean_artist(e.get("artist") or e.get("uploader") or e.get("channel"))} for e in entries]
+
+
+def list_external(job):
+    spec = job["spec"]
+    try:
+        title, tracks = spotify_tracks(spec["type"], spec["id"]) if spec["kind"] == "spotify" else apple_tracks(spec)
+    except RuntimeError:
+        raise
+    except Exception as e:  # noqa: BLE001
+        raise RuntimeError("Couldn't read that link. Make sure the playlist or album is public.") from e
+    if not tracks:
+        raise RuntimeError("No songs found in that link. Make sure it's public.")
+    return title, tracks[:MAX_ITEMS]
+
+
+def fetch_item(job, it):
+    """Download one song. Returns (filename, error)."""
+    out = job["dir"] / f"{it['i']:03d}.%(ext)s"
+    base = [YTDLP, "--no-warnings", "-f", "bestaudio[ext=m4a]/bestaudio", "--no-mtime",
+            "-o", str(out), *FLAGS, *EXTRA]
+    if it.get("id"):
+        attempts = [["--no-playlist", "--", "https://www.youtube.com/watch?v=" + it["id"]]]
+    else:
+        q = f"{it['artist']} - {it['title']}".strip(" -") + " audio"
+        dur = it.get("dur")
+        if dur:  # strict length match first, then looser: avoids live cuts, remixes and long mixes
+            tol = (max(8, dur * .04), max(25, dur * .25))
+            attempts = [["--max-downloads", "1", "--match-filter",
+                         f"duration>={max(1, dur - t):.0f} & duration<={dur + t:.0f}", "--", f"ytsearch8:{q}"]
+                        for t in tol]
+        else:
+            attempts = [["--max-downloads", "1", "--match-filter", "duration<=900", "--", f"ytsearch8:{q}"]]
+    err = ""
+    for extra in attempts:
+        r = subprocess.run(base + extra, capture_output=True, text=True, timeout=600)
+        files = [p for p in job["dir"].glob(f"{it['i']:03d}.*") if p.suffix not in (".part", ".ytdl", ".temp")]
+        if files and r.returncode in (0, 101):
+            return files[0], ""
+        err = last_line(r.stderr) or "No match found"
+    return None, err
 
 
 def run_job(job):
     with SLOTS:
         try:
             job["state"] = "listing"
-            r = subprocess.run(
-                [YTDLP, "--no-warnings", "--flat-playlist", "--playlist-end", str(MAX_ITEMS),
-                 "-J", *FLAGS, *EXTRA, "--", job["src"]],
-                capture_output=True, text=True, timeout=180)
-            if r.returncode != 0:
-                raise RuntimeError(last_line(r.stderr) or "Couldn't read that link")
-            meta = json.loads(r.stdout)
-            entries = [e for e in (meta.get("entries") or [meta]) if e and e.get("id")]
-            if not entries:
-                raise RuntimeError("Nothing to download there")
-            job["title"] = meta.get("title") or ""
-            job["items"] = [{
-                "i": n, "id": e["id"], "title": e.get("title") or e["id"],
-                "artist": clean_artist(e.get("artist") or e.get("uploader") or e.get("channel")),
-                "state": "queued"} for n, e in enumerate(entries, 1)]
+            title, entries = list_youtube(job) if job["spec"]["kind"] == "yt" else list_external(job)
+            job["title"] = title
+            job["items"] = [{"i": n, "state": "queued", **e} for n, e in enumerate(entries, 1)]
             job["state"] = "downloading"
             for it in job["items"]:
                 it["state"] = "working"
-                out = job["dir"] / f"{it['i']:03d}.%(ext)s"
-                r = subprocess.run(
-                    [YTDLP, "--no-warnings", "--no-playlist", "-f", "bestaudio[ext=m4a]/bestaudio",
-                     "--no-mtime", "-o", str(out), *FLAGS, *EXTRA, "--",
-                     "https://www.youtube.com/watch?v=" + it["id"]],
-                    capture_output=True, text=True, timeout=600)
-                files = [p for p in job["dir"].glob(f"{it['i']:03d}.*")
-                         if p.suffix not in (".part", ".ytdl", ".temp")]
-                if r.returncode == 0 and files:
-                    it["file"] = files[0].name
-                    it["mime"] = MIME.get(files[0].suffix.lstrip("."), "application/octet-stream")
+                f, err = fetch_item(job, it)
+                if f:
+                    it["file"] = f.name
+                    it["mime"] = MIME.get(f.suffix.lstrip("."), "application/octet-stream")
                     it["state"] = "done"
                 else:
                     it["state"] = "error"
-                    it["error"] = last_line(r.stderr) or "failed"
+                    it["error"] = err or "failed"
             job["state"] = "done"
         except Exception as e:  # noqa: BLE001
             job["state"] = "error"
@@ -240,11 +443,11 @@ class H(BaseHTTPRequestHandler):
         except Exception:
             return self.send_json(400, {"error": "Bad request"})
         mode = "single" if body.get("mode") == "single" else "album"
-        src = canonical(str(body.get("url", "")), mode)
-        if not src:
-            return self.send_json(400, {"error": "That doesn't look like a YouTube link"})
+        spec = classify(str(body.get("url", "")), mode)
+        if not spec:
+            return self.send_json(400, {"error": "That doesn't look like a YouTube, Spotify or Apple Music link"})
         jid = uuid.uuid4().hex
-        job = {"id": jid, "src": src, "state": "queued", "created": time.time(), "dir": WORK / jid, "items": []}
+        job = {"id": jid, "spec": spec, "state": "queued", "created": time.time(), "dir": WORK / jid, "items": []}
         job["dir"].mkdir(parents=True, exist_ok=True)
         with LOCK:
             JOBS[jid] = job

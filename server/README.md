@@ -49,3 +49,14 @@ Settings (environment variables): `ACCESS_TOKEN` (required), `PORT`,
 - Keep the access code private. Anyone with it can use your server.
 - Downloading from YouTube is against their terms of service. Use it for your own
   personal listening.
+
+## Spotify and Apple Music links
+
+Paste a public Spotify or Apple Music playlist, album or song link into the app and press **Download & Add**.
+The server reads the public track list (no login, no DRM bypass), finds each song on YouTube by artist, title
+and length, and saves the audio. Notes:
+
+- Matches can occasionally be a different version (live, remix). Songs with no match are skipped and counted.
+- Spotify's public page lists roughly the first 100 tracks of a playlist.
+- Only open.spotify.com and music.apple.com links are accepted; private playlists won't work.
+- These page formats are not an official API and may change.
