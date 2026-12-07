@@ -60,3 +60,10 @@ and length, and saves the audio. Notes:
 - Spotify's public page lists roughly the first 100 tracks of a playlist.
 - Only open.spotify.com and music.apple.com links are accepted; private playlists won't work.
 - These page formats are not an official API and may change.
+
+## Fixing "Sign in to confirm you're not a bot" (COOKIES_TXT)
+
+1. On a computer, open a private/incognito window, log into YouTube with a spare Google account, then open
+   `youtube.com/robots.txt` in that same tab and export cookies with a "Get cookies.txt LOCALLY" extension. Close the window.
+2. In Render: your service, Environment, add `COOKIES_TXT` and paste the whole file contents as the value.
+3. Save. The server redeploys and uses the login. Cookies expire; repeat if the error comes back.
