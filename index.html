@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#050608">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("sm_theme")||""}catch(e){}</script>
 <title>Molly Musix</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -15,8 +16,13 @@
    PICTURE: 3D cover-flow of cases, a lid that swings open, a printed disc spinning in a clear shell
    COLOUR/TYPE: black, icy chrome, holographic discs, user's own cover art; Metal Mania + Chakra Petch + Share Tech Mono
    LAYOUT: phone: title, rack, tracklist insert, singles shelf, player; sticky now-playing bar */
-:root{color-scheme:dark;--bg:#050608;--ice:#bfeaff;--ink:#e8f1ff;
+:root{color-scheme:dark;--bg:#050608;--ice:#bfeaff;--ice-rgb:191,234,255;--ice2:#9fdcff;--bg1:#121a26;--bg2:#07090d;--ink:#e8f1ff;
 --chrome:linear-gradient(180deg,#fff 0%,#d7e2f3 14%,#8b97b0 36%,#1c212c 50%,#9fb0cc 60%,#eef5ff 74%,#7d8aa6 90%,#2c3240 100%)}
+html[data-theme=pink]{--bg:#0a0508;--ice:#ffc2ea;--ice-rgb:255,194,234;--ice2:#ff8fd8;--bg1:#2a1020;--bg2:#0b0509}
+html[data-theme=lime]{--bg:#040805;--ice:#d2ffb0;--ice-rgb:210,255,176;--ice2:#9dff6a;--bg1:#14261a;--bg2:#050a06}
+html[data-theme=amber]{--bg:#090604;--ice:#ffd9a3;--ice-rgb:255,217,163;--ice2:#ffb04d;--bg1:#2a1a0c;--bg2:#0a0604}
+html[data-theme=violet]{--bg:#07050c;--ice:#d9c8ff;--ice-rgb:217,200,255;--ice2:#b192ff;--bg1:#1d1433;--bg2:#08060e}
+html[data-theme=red]{--bg:#0a0405;--ice:#ffc4c4;--ice-rgb:255,196,196;--ice2:#ff6a7a;--bg1:#2a0e12;--bg2:#0a0405}
 *{box-sizing:border-box;min-width:0}
 html{height:100%;overflow-x:clip}
 body{margin:0;min-height:100%;color:var(--ink);font:16px/1.4 "Chakra Petch",system-ui,sans-serif;background:var(--bg);overflow-x:clip}
@@ -43,22 +49,55 @@ button:focus-visible,input:focus-visible,label:focus-within,.rack:focus-visible{
 <symbol id="next" viewBox="0 0 20 12"><path d="M2 0v12l8-6zM10 0v12l8-6z"/></symbol>
 </defs></svg>
 
+<div class="splash" id="splash" role="button" tabindex="0" aria-label="Start Molly Musix">
+  <div class="sp-main">
+    <svg class="sp-w l" aria-hidden="true"><use href="#wing"/></svg><svg class="sp-w r" aria-hidden="true"><use href="#wing"/></svg>
+    <div class="sp-disc" aria-hidden="true"><i class="sp-holo"></i><i class="sp-ring"></i><svg class="sp-star" viewBox="0 0 100 100"><use href="#star"/></svg><i class="sp-hole"></i></div>
+    <h1 class="chromet sp-title">Molly Musix</h1>
+    <p class="sp-sub">PLAYER 1 ✦ OFFLINE CD RACK</p>
+    <p class="sp-tap">TAP TO START</p>
+  </div>
+  <p class="sp-by"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#star"/></svg>ZYRON STUDIOS</p>
+</div>
 <style>
-.bg{position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse 70% 50% at 50% 30%,#121a26 0,#07090d 60%,var(--bg))}
-.bg svg{position:absolute;filter:drop-shadow(0 0 6px rgba(191,234,255,.35));animation:tw 4s ease-in-out infinite}
+.splash{position:fixed;inset:0;z-index:200;display:grid;grid-template-rows:1fr auto;justify-items:center;padding:24px 16px calc(26px + env(safe-area-inset-bottom));background:radial-gradient(ellipse 80% 55% at 50% 38%,var(--bg1) 0,var(--bg2) 62%,var(--bg));cursor:pointer;overflow:hidden;transition:opacity .6s ease,visibility .6s}
+.splash.out{opacity:0;visibility:hidden;pointer-events:none}
+.splash::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px)}
+.sp-main{position:relative;align-self:center;display:grid;justify-items:center;gap:14px;width:100%;text-align:center}
+.sp-disc{position:relative;width:min(58vw,270px);aspect-ratio:1;border-radius:50%;animation:spSpin 14s linear infinite;box-shadow:0 0 70px rgba(var(--ice-rgb),.35),0 0 0 2px rgba(255,255,255,.65)}
+.sp-holo{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#fff,var(--ice),#8b97b0,#1c212c,#9fb0cc,#fff,var(--ice2),#2c3240,#eef5ff,#fff)}
+.sp-ring{position:absolute;inset:16%;border-radius:50%;border:2px solid rgba(0,0,0,.35);box-shadow:inset 0 0 0 10px rgba(255,255,255,.1)}
+.sp-star{position:absolute;left:28%;top:28%;width:44%;height:44%;filter:drop-shadow(0 0 8px #000)}
+.sp-hole{position:absolute;inset:45%;border-radius:50%;background:var(--bg);box-shadow:0 0 0 3px rgba(255,255,255,.75)}
+.sp-title{margin:8px 0 0;font:clamp(54px,18vw,100px)/1 "Metal Mania",serif;white-space:nowrap;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 18px rgba(var(--ice-rgb),.5));animation:spGlow 2.6s ease-in-out infinite}
+.sp-sub{margin:0;font:600 12px "Chakra Petch";letter-spacing:.34em;color:var(--ice);opacity:.9}
+.sp-tap{margin:10px 0 0;font:13px "Share Tech Mono";letter-spacing:.2em;color:var(--ice);animation:spBlink 1.3s steps(2,jump-none) infinite}
+.sp-by{position:relative;margin:0;display:flex;align-items:center;gap:10px;font:700 15px "Chakra Petch";letter-spacing:.5em;color:#aab6cc;padding-left:.5em}
+.sp-by svg{width:18px;height:18px}
+.sp-w{position:absolute;top:2%;width:clamp(80px,27vw,210px);height:clamp(32px,11vw,84px);filter:drop-shadow(0 0 8px rgba(var(--ice-rgb),.4));opacity:.95}
+.sp-w.l{left:0}.sp-w.r{right:0;scale:-1 1}
+@keyframes spSpin{to{transform:rotate(360deg)}}
+@keyframes spGlow{50%{filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 30px rgba(var(--ice-rgb),.85))}}
+@keyframes spBlink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.sp-disc,.sp-title,.sp-tap{animation:none!important}}
+</style>
+
+<style>
+.bg{position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse 70% 50% at 50% 30%,var(--bg1) 0,var(--bg2) 60%,var(--bg))}
+.bg svg{position:absolute;filter:drop-shadow(0 0 6px rgba(var(--ice-rgb),.35));animation:tw 4s ease-in-out infinite}
 @keyframes tw{50%{opacity:.45;scale:.85}}
 .scan{position:fixed;inset:0;pointer-events:none;z-index:60;background:repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 1px,transparent 1px 3px)}
-.app{max-width:1120px;margin:0 auto;overflow-x:clip;padding:12px 16px 28px;display:grid;gap:22px;grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "rack" "ins" "sing" "dev"}
-@media(min-width:900px){.app{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);grid-template-areas:"top top" "rack dev" "ins dev" "sing dev";column-gap:40px;padding:22px 26px;align-items:start}}
+.app{max-width:1120px;margin:0 auto;overflow-x:clip;padding:12px 16px 28px;display:grid;gap:22px;grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "rack" "ins" "sing" "lik" "dev"}
+@media(min-width:900px){.app{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);grid-template-areas:"top top" "rack dev" "ins dev" "sing dev" "lik dev";column-gap:40px;padding:22px 26px;align-items:start}}
 header{grid-area:top;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px}
 @media(max-width:660px){header{grid-template-columns:auto auto;justify-content:space-between;row-gap:10px}.title{grid-column:1/-1;grid-row:2}}
-.lcd{--cp:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);--fill:linear-gradient(#0d121a,#05070a);background:var(--chrome);padding:6px 14px;flex-direction:column;font:12px/1.2 "Share Tech Mono";color:var(--ice);text-shadow:0 0 8px rgba(191,234,255,.6);text-align:center;white-space:nowrap}
+.lcd{--cp:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);--fill:linear-gradient(#0d121a,#05070a);background:var(--chrome);padding:6px 14px;flex-direction:column;font:12px/1.2 "Share Tech Mono";color:var(--ice);text-shadow:0 0 8px rgba(var(--ice-rgb),.6);text-align:center;white-space:nowrap}
 .lcd b{font:600 20px/1 "Chakra Petch"}
 .cell{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--ice);width:34px;height:13px;margin-top:3px}
 .cell i{flex:1;background:var(--ice);box-shadow:0 0 4px var(--ice)}.cell i.off{opacity:.15}
 .title{position:relative;text-align:center;padding:4px 0;justify-self:center}
-.title h1{margin:0;font:clamp(38px,12vw,70px)/1 "Metal Mania",serif;letter-spacing:.02em;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 12px rgba(191,234,255,.45));white-space:nowrap}
-.title .w{position:absolute;top:50%;width:clamp(70px,22vw,170px);height:clamp(28px,8vw,62px);translate:0 -55%;z-index:-1;filter:drop-shadow(0 0 6px rgba(191,234,255,.3))}
+.title h1{margin:0;font:clamp(38px,12vw,70px)/1 "Metal Mania",serif;letter-spacing:.02em;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 12px rgba(var(--ice-rgb),.45));white-space:nowrap}
+.title .w{position:absolute;top:50%;width:clamp(70px,22vw,170px);height:clamp(28px,8vw,62px);translate:0 -55%;z-index:-1;filter:drop-shadow(0 0 6px rgba(var(--ice-rgb),.3))}
 .title .wl{right:calc(100% - 22px)}.title .wr{left:calc(100% - 22px);scale:-1 1}
 @media(max-width:660px){.title .wl{right:auto;left:-8%}.title .wr{left:auto;right:-8%}}
 .title small{display:block;font:600 11px "Chakra Petch";letter-spacing:.45em;color:var(--ice);opacity:.85;margin-top:2px}
@@ -85,7 +124,7 @@ header{grid-area:top;display:grid;grid-template-columns:auto minmax(0,1fr) auto;
 .rackw{grid-area:rack;display:grid;gap:12px}
 .rack{--W:clamp(150px,44vw,230px);position:relative;height:calc(var(--W) * .88 + 70px);perspective:1100px;perspective-origin:50% 45%;overflow:hidden;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
 .rack.drag{cursor:grabbing}
-.rack::before{content:"";position:absolute;left:8%;right:8%;bottom:4px;height:34px;border-radius:50%;background:radial-gradient(ellipse,rgba(191,234,255,.22),transparent 70%)}
+.rack::before{content:"";position:absolute;left:8%;right:8%;bottom:4px;height:34px;border-radius:50%;background:radial-gradient(ellipse,rgba(var(--ice-rgb),.22),transparent 70%)}
 .cs{position:absolute;left:50%;top:46%;width:var(--W);height:calc(var(--W) * .88);transform-style:preserve-3d;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s}
 .rack.drag .cs{transition:none}
 .cs .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
@@ -95,7 +134,7 @@ header{grid-area:top;display:grid;grid-template-columns:auto minmax(0,1fr) auto;
 .art{position:absolute;top:3%;bottom:3%;left:10%;right:3%;background:center/cover no-repeat}
 .art.gen,.pr.gen{background:radial-gradient(circle at 28% 22%,hsl(var(--h) 90% 70% / .55),transparent 45%),radial-gradient(circle at 78% 88%,hsl(calc(var(--h) + 70) 80% 55% / .45),transparent 50%),linear-gradient(160deg,hsl(var(--h) 38% 16%),#05060a)}
 .art.gen,.art.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8%;text-align:center}
-.art svg{width:42%;height:42%;filter:drop-shadow(0 0 8px rgba(191,234,255,.5))}
+.art svg{width:42%;height:42%;filter:drop-shadow(0 0 8px rgba(var(--ice-rgb),.5))}
 .art b{font:clamp(15px,4.4vw,22px)/1 "Metal Mania",serif;color:#fff;text-shadow:0 0 6px #000,0 0 2px #000;overflow-wrap:anywhere}
 .art.empty{background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.02))}
 .art.empty small{font:11px "Share Tech Mono";color:var(--ice)}
@@ -113,7 +152,7 @@ header{grid-area:top;display:grid;grid-template-columns:auto minmax(0,1fr) auto;
 .hb{position:absolute;inset:37%;border-radius:50%;background:radial-gradient(circle,#05060a 0 30%,rgba(255,255,255,.9) 32% 38%,rgba(215,230,250,.45) 41% 100%);box-shadow:0 0 0 1px rgba(255,255,255,.6)}
 .dsk.spin{animation:spin 2.2s linear infinite}@keyframes spin{to{rotate:360deg}}
 .ri{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
-.ri h2{margin:0;text-align:center;font:clamp(26px,7.4vw,36px)/1.1 "Metal Mania",serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;filter:drop-shadow(0 0 8px rgba(191,234,255,.35))}
+.ri h2{margin:0;text-align:center;font:clamp(26px,7.4vw,36px)/1.1 "Metal Mania",serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;filter:drop-shadow(0 0 8px rgba(var(--ice-rgb),.35))}
 .ri small{display:block;text-align:center;font:11px "Share Tech Mono";color:var(--ice);letter-spacing:.12em}
 </style>
 <section class="rackw" aria-label="CD rack">
@@ -145,7 +184,7 @@ header{grid-area:top;display:grid;grid-template-columns:auto minmax(0,1fr) auto;
 .tr .no{font:13px "Share Tech Mono";color:#4a5468}
 .tr b{display:block;font:600 15px/1.2 "Chakra Petch";text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tr small{display:block;font:12px "Share Tech Mono";color:#4a5468;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tr.on{background:#0d1118;color:var(--ice)}.tr.on .no,.tr.on small{color:#9fdcff}
+.tr.on{background:#0d1118;color:var(--ice)}.tr.on .no,.tr.on small{color:var(--ice2)}
 .nil{padding:14px 4px;color:#4a5468;font:14px "Chakra Petch"}
 .bar{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:12px;font:10px "Share Tech Mono";color:#4a5468}
 .bc{width:92px;height:30px;flex:none;background:repeating-linear-gradient(90deg,#0d1118 0 2px,transparent 2px 3px,#0d1118 3px 4px,transparent 4px 7px,#0d1118 7px 10px,transparent 10px 11px)}
@@ -164,9 +203,32 @@ header{grid-area:top;display:grid;grid-template-columns:auto minmax(0,1fr) auto;
 </section>
 
 <style>
+.likw{grid-area:lik;display:grid;gap:10px}
+#lList{list-style:none;margin:0;padding:0}
+#lList .tr{border-bottom:1px dotted #3a4252;color:var(--ink)}
+#lList .tr .no,#lList .tr small{color:#8f9bb3}
+#lList .tr.on{background:#0d1118;color:var(--ice)}
+#lList .ac{border-bottom:1px dotted #3a4252}
+.trw{display:flex;align-items:center}.trw .tr{flex:1;min-width:0}
+.ac{flex:none;width:38px;height:48px;display:grid;place-items:center;color:#6b768d;border-bottom:1px dotted #8a94a8}
+.ac svg{width:19px;height:19px;fill:currentColor;stroke:currentColor;pointer-events:none}
+.ac.lk svg{stroke:none}.ac.ds svg,.ac.rm svg{fill:none;stroke-width:2.4;stroke-linecap:round}
+.ac.lk.on{color:#ff2a6a}.ac.ds.on{color:#e08a00}.ac.rm.arm{color:#ff2a3a}
+.k.sm[aria-pressed=true] svg{fill:#ff2a6a}
+</style>
+<section class="likw" aria-label="Liked songs">
+  <h3 class="sec"><span class="chromet">Liked Songs</span><small id="lCount">0 SONGS</small></h3>
+  <div class="pills">
+    <button class="pill" id="lShufAll"><span class="f"><i></i><span class="t">SHUFFLE ALL</span></span></button>
+    <button class="pill" id="lPlay" disabled><span class="f"><i></i><span class="t">PLAY LIKED</span></span></button>
+  </div>
+  <ul id="lList"></ul>
+</section>
+
+<style>
 .sing{grid-area:sing}
 .sec{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 4px 4px}
-.sec span{font:clamp(28px,7.4vw,36px)/1 "Metal Mania",serif;filter:drop-shadow(0 0 8px rgba(191,234,255,.35))}
+.sec span{font:clamp(28px,7.4vw,36px)/1 "Metal Mania",serif;filter:drop-shadow(0 0 8px rgba(var(--ice-rgb),.35))}
 .sec small{font:11px "Share Tech Mono";color:var(--ice);white-space:nowrap}
 .shelf{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 4px 14px;scrollbar-width:thin}
 .sg{flex:none;width:128px;scroll-snap-align:start;display:grid;justify-items:center;align-content:start;gap:5px;text-align:center}
@@ -174,14 +236,14 @@ header{grid-area:top;display:grid;grid-template-columns:auto minmax(0,1fr) auto;
 .dk{display:block;width:100%;height:100%;animation:wob 6s ease-in-out infinite}
 .sg:nth-child(2n) .dk{animation-delay:-3s}
 @keyframes wob{0%,100%{transform:rotateY(-32deg) rotateX(8deg)}50%{transform:rotateY(32deg) rotateX(-6deg)}}
-.dk .dsk{width:100%;box-shadow:0 0 0 1px rgba(255,255,255,.7),0 0 18px rgba(150,225,255,.25)}
-.sg.on .dk .dsk{box-shadow:0 0 0 2px var(--ice),0 0 26px rgba(150,225,255,.6)}
+.dk .dsk{width:100%;box-shadow:0 0 0 1px rgba(255,255,255,.7),0 0 18px rgba(var(--ice-rgb),.25)}
+.sg.on .dk .dsk{box-shadow:0 0 0 2px var(--ice),0 0 26px rgba(var(--ice-rgb),.6)}
 .dsk.ghost{background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5);display:grid;place-items:center}
 .ghost svg{width:42%;height:42%}
 .sg b{font:600 13px/1.15 "Chakra Petch";text-transform:uppercase;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .sg.on b{color:var(--ice)}
 .sg small{font:11px "Share Tech Mono";color:#8f9bb3;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mini{min-height:36px;padding:0 14px;font:600 11px "Chakra Petch";letter-spacing:.1em;color:var(--ice);border:1px solid rgba(191,234,255,.5);clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);background:rgba(191,234,255,.06)}
+.mini{min-height:36px;padding:0 14px;font:600 11px "Chakra Petch";letter-spacing:.1em;color:var(--ice);border:1px solid rgba(var(--ice-rgb),.5);clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);background:rgba(var(--ice-rgb),.06)}
 </style>
 <section class="sing" aria-label="Singles">
   <h3 class="sec"><span class="chromet">Singles</span><small id="sCount">0 CD SINGLES</small></h3>
@@ -205,7 +267,7 @@ header{grid-area:top;display:grid;grid-template-columns:auto minmax(0,1fr) auto;
 .meta b{display:block;font:600 clamp(14px,3.8vw,17px)/1.2 "Chakra Petch";text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta em{font-style:normal;color:var(--ice)}
-.hn{position:absolute;width:44%;aspect-ratio:1;z-index:4;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.7)) drop-shadow(0 0 8px rgba(191,234,255,.25))}
+.hn{position:absolute;width:44%;aspect-ratio:1;z-index:4;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.7)) drop-shadow(0 0 8px rgba(var(--ice-rgb),.25))}
 .hn.a{left:-6%;top:-11%}.hn.b{right:-6%;bottom:-11%;rotate:180deg}
 .deck{--cp:polygon(20px 0,calc(100% - 20px) 0,100% 20px,100% calc(100% - 20px),calc(100% - 20px) 100%,20px 100%,0 calc(100% - 20px),0 20px);--fill:linear-gradient(180deg,#1b202b,#0a0c11 60%,#12161e);background:var(--chrome);flex-direction:column;align-items:stretch;padding:18px 16px 14px;gap:16px}
 .row{display:flex;align-items:center;justify-content:center;gap:clamp(10px,4vw,22px)}
@@ -213,15 +275,15 @@ header{grid-area:top;display:grid;grid-template-columns:auto minmax(0,1fr) auto;
 .k:active{transform:translateY(4px);filter:drop-shadow(0 1px 0 #000) drop-shadow(0 3px 4px rgba(0,0,0,.7))}
 .k .f{--cp:polygon(26% 0,74% 0,100% 26%,100% 74%,74% 100%,26% 100%,0 74%,0 26%);--e:5px;--fill:linear-gradient(180deg,#5b6579 0%,#dfe8f6 40%,#fff 50%,#b3bfd6 70%,#77829a 100%);width:58px;height:58px;background:linear-gradient(180deg,#fff 0%,#c9d3e6 25%,#6b768d 49%,#1a1f29 52%,#8692ac 78%,#e9f0fb 100%)}
 .k svg{width:40%;height:40%;fill:#0d1118}
-.k.go{filter:drop-shadow(0 5px 0 #000) drop-shadow(0 0 14px rgba(150,225,255,.55)) drop-shadow(0 10px 10px rgba(0,0,0,.6))}
-.k.go .f{--cp:polygon(17% 0,83% 0,100% 50%,83% 100%,17% 100%,0 50%);--fill:linear-gradient(180deg,#e9fbff 0%,#9fdcff 44%,#fff 52%,#7cc6f0 76%,#d6f3ff 100%);width:96px;height:66px}
+.k.go{filter:drop-shadow(0 5px 0 #000) drop-shadow(0 0 14px rgba(var(--ice-rgb),.55)) drop-shadow(0 10px 10px rgba(0,0,0,.6))}
+.k.go .f{--cp:polygon(17% 0,83% 0,100% 50%,83% 100%,17% 100%,0 50%);--fill:linear-gradient(180deg,var(--ice) 0%,var(--ice2) 44%,#fff 52%,var(--ice2) 76%,var(--ice) 100%);width:96px;height:66px}
 .k.go svg{width:30%;height:36%}
 .k.sm .f{width:44px;height:44px;--e:4px}
 .k.sm.go .f{width:64px;height:46px}
 .slide{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;font:12px "Share Tech Mono";color:var(--ice)}
 input[type=range]{--p:0%;-webkit-appearance:none;appearance:none;width:100%;height:34px;background:transparent;margin:0}
-input[type=range]::-webkit-slider-runnable-track{height:4px;background:linear-gradient(90deg,var(--ice) var(--p),#3a4252 var(--p));box-shadow:0 0 8px rgba(191,234,255,.4)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;margin-top:-14px;border:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.4' cy='.35' r='.7'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='.4' stop-color='%23d8e6f7'/%3E%3Cstop offset='.75' stop-color='%236d7a95'/%3E%3Cstop offset='1' stop-color='%231c212c'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' stroke='%23000' stroke-width='2' d='M50 0C53 36 64 47 100 50 64 53 53 64 50 100 47 64 36 53 0 50 36 47 47 36 50 0Z'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 0 4px rgba(191,234,255,.8))}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:linear-gradient(90deg,var(--ice) var(--p),#3a4252 var(--p));box-shadow:0 0 8px rgba(var(--ice-rgb),.4)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;margin-top:-14px;border:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.4' cy='.35' r='.7'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='.4' stop-color='%23d8e6f7'/%3E%3Cstop offset='.75' stop-color='%236d7a95'/%3E%3Cstop offset='1' stop-color='%231c212c'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' stroke='%23000' stroke-width='2' d='M50 0C53 36 64 47 100 50 64 53 53 64 50 100 47 64 36 53 0 50 36 47 47 36 50 0Z'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 0 4px rgba(var(--ice-rgb),.8))}
 input[type=range]::-moz-range-track{height:4px;background:linear-gradient(90deg,var(--ice) var(--p),#3a4252 var(--p))}
 input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%23e8f1ff' stroke='%23000' stroke-width='2' d='M50 0C53 36 64 47 100 50 64 53 53 64 50 100 47 64 36 53 0 50 36 47 47 36 50 0Z'/%3E%3C/svg%3E") center/contain no-repeat}
 .pills{display:flex;gap:8px}
@@ -229,7 +291,7 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radiu
 .pill:active{transform:translateY(3px);filter:drop-shadow(0 1px 0 #000)}
 .pill .f{--cp:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);--fill:linear-gradient(180deg,#fff 0%,#e2e9f5 40%,#a2adc4 56%,#dfe6f3 84%,#7d88a1 100%);background:#0b0d12;min-height:44px;padding:0 14px;gap:6px;font:700 clamp(11px,3.2vw,13px) "Chakra Petch";color:#0d1118;letter-spacing:.04em;white-space:nowrap}
 .pill i{width:9px;height:9px;rotate:45deg;background:#2a3140;box-shadow:inset 0 1px 2px #000;flex:none}
-.pill[aria-pressed=true] i{background:var(--ice);box-shadow:0 0 8px #6fd2ff,0 0 2px #fff}
+.pill[aria-pressed=true] i{background:var(--ice);box-shadow:0 0 8px var(--ice2),0 0 2px #fff}
 .pill.arm i{background:#ff2a3a;box-shadow:0 0 8px #ff2a3a}
 .pill:disabled{opacity:.5;cursor:default}
 .status{margin:0;text-align:center;font:12px "Share Tech Mono";color:#8f9bb3}
@@ -260,6 +322,11 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radiu
       <button class="pill" id="bLoop" aria-pressed="false"><span class="f"><i></i><span class="t">REPEAT</span></span></button>
       <button class="pill" id="bDel" disabled><span class="f"><i></i><span class="t">DELETE</span></span></button>
     </div>
+    <div class="pills">
+      <button class="pill" id="bLike" aria-pressed="false" disabled><span class="f"><i></i><span class="t">♥ LIKE</span></span></button>
+      <button class="pill" id="bLess" aria-pressed="false" disabled><span class="f"><i></i><span class="t">PLAY LESS</span></span></button>
+      <button class="pill" id="bSet"><span class="f"><i></i><span class="t">SOUND &amp; LOOK</span></span></button>
+    </div>
     <p class="status" id="status">Loading…</p>
   </div>
 </section>
@@ -279,6 +346,7 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radiu
   <div class="dsk" id="npD"><i class="pr gen" id="npPr"></i><i class="hb"></i></div>
   <div class="nt" id="npGo"><b id="npT"></b><small id="npA"></small></div>
   <div class="nb">
+    <button class="k sm" id="nLike" aria-label="Like" aria-pressed="false" disabled><span class="f"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.8 8.2 3 4.5 6.6 4.5c2 0 3.5 1 4.4 2.4h2c.9-1.4 2.4-2.4 4.4-2.4 3.6 0 5.8 3.7 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg></span></button>
     <button class="k sm" id="nPrev" aria-label="Previous"><span class="f"><svg><use href="#prev"/></svg></span></button>
     <button class="k sm go" id="nPlay" aria-label="Play"><span class="f"><svg viewBox="0 0 12 12" class="ip"><path d="M1 0v12l11-6z"/></svg></span></button>
     <button class="k sm" id="nNext" aria-label="Next"><span class="f"><svg><use href="#next"/></svg></span></button>
@@ -359,6 +427,38 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radiu
     <svg class="hn b" aria-hidden="true"><use href="#horn"/></svg>
   </div>
 </div>
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:9px 13px;border:1px solid #6d7a95;font:700 13px "Chakra Petch";color:var(--ink);background:#030406}
+.chip[aria-pressed=true]{border-color:var(--ice);color:var(--ice);box-shadow:0 0 10px rgba(var(--ice-rgb),.4)}
+.swr{display:flex;gap:12px;flex-wrap:wrap}
+.swb{display:grid;justify-items:center;gap:4px;font:11px "Share Tech Mono";color:#aab6cc}
+.sw{width:44px;height:44px;border-radius:50%;border:2px solid #6d7a95;background:radial-gradient(circle at 35% 30%,#fff,var(--c) 45%,var(--d))}
+.sw[aria-pressed=true]{border-color:#fff;box-shadow:0 0 14px var(--c)}
+.sl{display:grid;grid-template-columns:92px minmax(0,1fr) 56px;gap:10px;align-items:center;font:13px "Chakra Petch";color:#aab6cc}
+.sl output{font:12px "Share Tech Mono";color:var(--ice);text-align:right}
+.sh{margin:8px 0 0;font:700 15px "Chakra Petch";letter-spacing:.06em;color:var(--ice)}
+.sh2{margin:0;font-size:12px;color:#8f9bb3}
+#set .pills .pill{flex:1}
+</style>
+<div class="modal" id="set" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="setT">
+    <svg class="hn a" aria-hidden="true"><use href="#horn"/></svg>
+    <div class="dbox f"><div class="dbody" id="setBody">
+      <div class="dhead"><h2 class="chromet" id="setT">Sound &amp; Look</h2><button class="k sm" id="setClose" aria-label="Close"><span class="f"><svg viewBox="0 0 12 12"><path d="M2 0 6 4 10 0 12 2 8 6 12 10 10 12 6 8 2 12 0 10 4 6 0 2Z"/></svg></span></button></div>
+      <p class="sh">Theme</p><div class="swr" id="swr"></div>
+      <p class="sh">Sound</p>
+      <div class="pills"><button class="pill" id="fxOn" aria-pressed="true"><span class="f"><i></i><span class="t">SOUND EFFECTS</span></span></button><button class="pill" id="levOn" aria-pressed="false"><span class="f"><i></i><span class="t">AUTO LEVEL</span></span></button></div>
+      <div class="chips" id="chips"></div>
+      <div id="sliders" style="display:grid;gap:10px"></div>
+      <p class="sh">Equalizer</p>
+      <div id="eqs" style="display:grid;gap:10px"></div>
+      <button class="pill" id="sndReset"><span class="f"><i></i><span class="t">RESET SOUND</span></span></button>
+      <p class="sh2">A built-in limiter stops boosted bass from distorting. Effects use your phone's audio processor. If playback stops with the screen locked, switch Sound Effects off.</p>
+    </div></div>
+    <svg class="hn b" aria-hidden="true"><use href="#horn"/></svg>
+  </div>
+</div>
 <input type="file" id="coverIn" accept="image/*" hidden>
 
 <script>
@@ -367,6 +467,7 @@ const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const au=new Audio();au.preload='auto';
+const hist=[];
 let db=null,tracks=[],covers=new Map(),sel=null,idx=0,pos=0,q=[],qi=-1,cur=null,shuf=false,loop=false,url=null,drag=false,mode='album',coverT=null,rackSig='';
 const urls=new Map();
 
@@ -461,9 +562,9 @@ function renderInsert(){
   const L=albumTracks(n);
   $('#insT').textContent=n;$('#insSub').textContent=`TRACKLIST · ${L.length} SONG${L.length===1?'':'S'}`;
   $('#insS1').textContent=$('#insS2').textContent=`${n} ✦ MOLLY MUSIX`;
-  $('#tList').innerHTML=L.map((t,i)=>{const on=cur&&cur===t;return `<li><button class="tr${on?' on':''}" data-id="${esc(t.id)}"><span class="no">${on?'✦':String(i+1).padStart(2,'0')}</span><span><b>${esc(t.title)}</b><small>${esc(t.artist||n)}</small></span></button></li>`}).join('');
+  $('#tList').innerHTML=L.map((t,i)=>rowHTML(t,i,n,cur&&cur===t)).join('');
 }
-$('#tList').onclick=e=>{const b=e.target.closest('.tr');if(!b)return;const n=albums()[idx];const L=albumTracks(n);const i=L.findIndex(t=>same(t.id,b.dataset.id));
+$('#tList').onclick=e=>{if(rowAct(e))return;const b=e.target.closest('.tr');if(!b)return;const n=albums()[idx];const L=albumTracks(n);const i=L.findIndex(t=>same(t.id,b.dataset.id));
   if(cur&&same(cur.id,b.dataset.id)){au.paused?au.play().catch(()=>{}):au.pause();return}q=L;play(i)};
 
 /* singles shelf */
@@ -502,9 +603,9 @@ function spin(){const on=!au.paused;
 }
 function status(){const n=tracks.length,a=albums().length,s=singles().length;
   $('#status').textContent=db?`${a} disc${a===1?'':'s'} · ${s} single${s===1?'':'s'} · ${n} songs saved on this device`:`${n} songs · this browser won't save, songs clear when you close it`}
-function render(){renderRack();renderSingles();showNow();status();spin()}
+function render(){renderRack();renderSingles();renderLiked();showNow();status();spin();syncLike()}
 function play(i){
-  if(!q.length||i<0)return;qi=(i+q.length)%q.length;cur=q[qi];
+  if(!q.length||i<0)return;qi=(i+q.length)%q.length;cur=q[qi];hist.push(cur);if(hist.length>60)hist.shift();
   if(!cur.single){sel=cur.disc}
   if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(cur.blob);au.src=url;au.play().catch(()=>{});
   document.title=cur.title+' · Molly Musix';
@@ -512,20 +613,25 @@ function play(i){
   render();
 }
 function unload(){au.pause();au.removeAttribute('src');au.load();cur=null;q=[];qi=-1;document.title='Molly Musix'}
-function next(){if(!q.length)return;if(shuf&&q.length>1){let j;do j=Math.floor(Math.random()*q.length);while(j===qi);play(j)}else play(qi+1)}
+function next(auto){if(!q.length)return;
+  if(shuf&&q.length>1){play(pickShuffle());return}
+  let j=qi+1;
+  for(let k=0;k<q.length;k++){const c=q[((j%q.length)+q.length)%q.length];if(isDis(c)&&Math.random()<.7){j++;continue}break}
+  if(auto&&!loop&&j>=q.length){stopP();return}
+  play(j)}
 function prev(){if(au.currentTime>3){au.currentTime=0;return}play(qi-1)}
 function stopP(){au.pause();try{au.currentTime=0}catch(e){}}
 function toggle(){if(!cur){activate();return}au.paused?au.play().catch(()=>{}):au.pause()}
 const sk=$('#seek');const setP=v=>sk.style.setProperty('--p',(v/10)+'%');
 au.onplay=au.onpause=spin;
-au.onended=()=>{if(shuf||qi<q.length-1||loop)next();else stopP()};
+au.onended=()=>{if(shuf||qi<q.length-1||loop)next(true);else stopP()};
 au.ontimeupdate=()=>{const c=fmt(au.currentTime),d=fmt(au.duration);$('#tCur').textContent=$('#tCur2').textContent=c;$('#tDur').textContent=$('#tDur2').textContent=d;if(!drag&&au.duration){sk.value=au.currentTime/au.duration*1000;setP(sk.value)}};
 sk.oninput=()=>{drag=true;setP(sk.value);if(au.duration)$('#tCur2').textContent=fmt(sk.value/1000*au.duration)};
 sk.onchange=()=>{if(au.duration)au.currentTime=sk.value/1000*au.duration;drag=false};
 $('#bPlay').onclick=toggle;$('#nPlay').onclick=toggle;$('#bStop').onclick=stopP;
 $('#bNext').onclick=next;$('#nNext').onclick=next;$('#bPrev').onclick=prev;$('#nPrev').onclick=prev;
 $('#npGo').onclick=()=>$('.dev').scrollIntoView({behavior:'smooth'});
-$('#bShuf').onclick=e=>{shuf=!shuf;e.currentTarget.setAttribute('aria-pressed',shuf)};
+$('#bShuf').onclick=()=>setShuf(!shuf);
 $('#bLoop').onclick=e=>{loop=!loop;e.currentTarget.setAttribute('aria-pressed',loop)};
 try{const ms=navigator.mediaSession;ms.setActionHandler('play',()=>au.play());ms.setActionHandler('pause',()=>au.pause());ms.setActionHandler('nexttrack',next);ms.setActionHandler('previoustrack',prev);ms.setActionHandler('seekto',d=>{if(d.seekTime!=null)au.currentTime=d.seekTime})}catch(e){}
 au.onloadedmetadata=au.ondurationchange=()=>{try{if(au.duration&&isFinite(au.duration))navigator.mediaSession.setPositionState({duration:au.duration,position:au.currentTime,playbackRate:au.playbackRate})}catch(e){}};
@@ -533,7 +639,7 @@ au.onloadedmetadata=au.ondurationchange=()=>{try{if(au.duration&&isFinite(au.dur
 /* load dialog */
 const modal=$('#modal');
 function openLoad(m){setMode(m);modal.hidden=false;$('#pl').focus()}
-const close=()=>{modal.hidden=true};
+const close=()=>{modal.hidden=true;const st=$('#set');if(st)st.hidden=true};
 $('#mClose').onclick=close;modal.onclick=e=>{if(e.target===modal)close()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 function setMode(m){mode=m;$('#mAlb').setAttribute('aria-pressed',m==='album');$('#mSing').setAttribute('aria-pressed',m==='single');$('#dnWrap').hidden=m!=='album';
@@ -653,6 +759,151 @@ $('#files').onchange=async e=>{
   if(!single)sel=d;render();
   $('#imp').textContent=single?`Saved ${n} single${n===1?'':'s'}. Close this to see them on the shelf.`:`Saved ${n} song${n===1?'':'s'} to "${d}". Close this and tap the case.`;e.target.value='';
 };
+
+/* likes, dislikes, weighted shuffle */
+let pref={};try{pref=JSON.parse(localStorage.getItem('sm_pref')||'{}')}catch(e){}
+const savePref=()=>store.set('sm_pref',JSON.stringify(pref));
+const pk=t=>t&&t.id!=null?String(t.id):'';
+const isLike=t=>!!t&&pref[pk(t)]===1,isDis=t=>!!t&&pref[pk(t)]===-1;
+function setPref(t,v){const k=pk(t);if(!k)return;if(pref[k]===v)delete pref[k];else pref[k]=v;savePref();render()}
+const wt=t=>isLike(t)?3:isDis(t)?.12:1;
+function pickShuffle(){
+  const n=q.length;if(n<2)return 0;
+  const recent=new Set(hist.slice(-Math.min(8,Math.floor(n/2))));
+  let c=[];q.forEach((t,i)=>{if(t!==cur&&!recent.has(t))c.push(i)});
+  if(!c.length)q.forEach((t,i)=>{if(t!==cur)c.push(i)});
+  let sum=0;for(const i of c)sum+=wt(q[i]);let r=Math.random()*sum;
+  for(const i of c){r-=wt(q[i]);if(r<=0)return i}
+  return c[c.length-1];
+}
+function setShuf(v){shuf=v;$('#bShuf').setAttribute('aria-pressed',v)}
+const IC={
+  lk:'<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.8 8.2 3 4.5 6.6 4.5c2 0 3.5 1 4.4 2.4h2c.9-1.4 2.4-2.4 4.4-2.4 3.6 0 5.8 3.7 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg>',
+  ds:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M6.4 6.4l11.2 11.2"/></svg>',
+  rm:'<svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg>'};
+function rowHTML(t,i,where,on){const id=esc(t.id);
+  return `<li class="trw"><button class="tr${on?' on':''}" data-id="${id}"><span class="no">${on?'✦':String(i+1).padStart(2,'0')}</span><span><b>${esc(t.title)}</b><small>${esc(t.artist||where)}</small></span></button>`
+    +`<button class="ac lk${isLike(t)?' on':''}" data-a="like" data-id="${id}" aria-label="Like" aria-pressed="${isLike(t)}">${IC.lk}</button>`
+    +`<button class="ac ds${isDis(t)?' on':''}" data-a="dis" data-id="${id}" aria-label="Play less often" aria-pressed="${isDis(t)}">${IC.ds}</button>`
+    +`<button class="ac rm" data-a="rm" data-id="${id}" aria-label="Remove song">${IC.rm}</button></li>`}
+function removeTrack(t){if(cur===t)unload();tracks=tracks.filter(x=>x!==t);delR('t',t.id);delete pref[pk(t)];savePref();render()}
+function rowAct(e){
+  const a=e.target.closest('.ac');if(!a)return false;
+  const t=tracks.find(x=>same(x.id,a.dataset.id));if(!t)return true;
+  if(a.dataset.a==='like')setPref(t,1);
+  else if(a.dataset.a==='dis')setPref(t,-1);
+  else if(a.dataset.a==='rm'){
+    if(!a.classList.contains('arm')){a.classList.add('arm');a.setAttribute('aria-label','Tap again to remove');setTimeout(()=>{a.classList.remove('arm');a.setAttribute('aria-label','Remove song')},3000)}
+    else removeTrack(t)}
+  return true}
+function likedList(){return tracks.filter(isLike).sort((a,b)=>a.added-b.added)}
+function renderLiked(){
+  const L=likedList();$('#lCount').textContent=`${L.length} SONG${L.length===1?'':'S'}`;$('#lPlay').disabled=!L.length;
+  $('#lList').innerHTML=L.length?L.map((t,i)=>rowHTML(t,i,t.single?'single':t.disc,cur&&cur===t)).join(''):`<li class="nil">Tap the heart on any song to keep it here. Liked songs play more often when you shuffle.</li>`}
+$('#lList').onclick=e=>{if(rowAct(e))return;const b=e.target.closest('.tr');if(!b)return;
+  const L=likedList(),i=L.findIndex(t=>same(t.id,b.dataset.id));
+  if(cur&&same(cur.id,b.dataset.id)){au.paused?au.play().catch(()=>{}):au.pause();return}q=L;play(i)};
+$('#lPlay').onclick=()=>{const L=likedList();if(!L.length)return;q=L;play(shuf?pickShuffle():0)};
+$('#lShufAll').onclick=()=>{if(!tracks.length){openLoad('album');return}q=tracks.slice();setShuf(true);play(pickShuffle())};
+function syncLike(){
+  const on=!!cur;['#bLike','#bLess','#nLike'].forEach(x=>$(x).disabled=!on);
+  $('#bLike').setAttribute('aria-pressed',on&&isLike(cur));$('#bLess').setAttribute('aria-pressed',on&&isDis(cur));$('#nLike').setAttribute('aria-pressed',on&&isLike(cur));
+  $('#bLike .t').textContent=on&&isLike(cur)?'♥ LIKED':'♥ LIKE';$('#bLess .t').textContent=on&&isDis(cur)?'PLAYS LESS':'PLAY LESS'}
+$('#bLike').onclick=$('#nLike').onclick=()=>{if(cur)setPref(cur,1)};
+$('#bLess').onclick=()=>{if(!cur)return;const t=cur,was=isDis(t);setPref(t,-1);if(!was&&cur===t)next()};
+
+/* themes */
+const THEMES=[['','Ice','#bfeaff','#1c3b52'],['pink','Pink','#ffc2ea','#5a1d46'],['lime','Acid','#d2ffb0','#25521c'],['amber','Amber','#ffd9a3','#5c3510'],['violet','Violet','#d9c8ff','#3a2470'],['red','Blood','#ffc4c4','#5c1218']];
+const TBG={'':'#050608',pink:'#0a0508',lime:'#040805',amber:'#090604',violet:'#07050c',red:'#0a0405'};
+$('#swr').innerHTML=THEMES.map(([k,n,c,d])=>`<button class="swb" data-k="${k}"><span class="sw" style="--c:${c};--d:${d}"></span>${n}</button>`).join('');
+function setTheme(k){k=k||'';document.documentElement.dataset.theme=k;store.set('sm_theme',k);
+  $$('#swr .swb').forEach(b=>b.querySelector('.sw').setAttribute('aria-pressed',b.dataset.k===k));
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=TBG[k]||TBG['']}
+$('#swr').onclick=e=>{const b=e.target.closest('.swb');if(b)setTheme(b.dataset.k)};
+setTheme(store.get('sm_theme'));
+
+/* sound */
+const BANDS=[60,170,400,1000,2500,6000,14000],BL=['60 Hz','170 Hz','400 Hz','1 kHz','2.5 kHz','6 kHz','14 kHz'];
+const PRESETS={
+ flat:{n:'Flat',bass:0,treble:0,clar:0,warm:0,wide:100,pre:0,lev:0,b:[0,0,0,0,0,0,0]},
+ bass:{n:'Bass boost',bass:7,treble:0,clar:0,warm:0,wide:100,pre:-3,lev:0,b:[4,3,1,0,0,0,1]},
+ punchy:{n:'Punchy',bass:4,treble:2,clar:1,warm:0,wide:110,pre:-2,lev:1,b:[3,2,-1,-1,1,2,2]},
+ vocal:{n:'Vocal',bass:-2,treble:1,clar:3,warm:0,wide:100,pre:0,lev:0,b:[-2,-1,0,2,3,2,0]},
+ clear:{n:'Crystal clear',bass:0,treble:3,clar:4,warm:0,wide:115,pre:-1,lev:0,b:[0,-1,-1,0,2,3,3]},
+ warm:{n:'Warm',bass:3,treble:-2,clar:0,warm:3,wide:100,pre:-1,lev:0,b:[2,3,1,0,-1,-2,-3]},
+ night:{n:'Late night',bass:2,treble:-3,clar:0,warm:2,wide:90,pre:-1,lev:1,b:[1,1,0,0,-1,-2,-3]},
+ loud:{n:'Loud',bass:4,treble:3,clar:2,warm:0,wide:110,pre:-4,lev:1,b:[3,2,0,0,1,2,3]}};
+const defSnd=()=>({fx:1,preset:'flat',...PRESETS.flat,b:[...PRESETS.flat.b]});
+let snd=defSnd();try{const o=JSON.parse(store.get('sm_snd')||'null');if(o&&typeof o==='object'){snd={...snd,...o};if(!Array.isArray(snd.b)||snd.b.length!==7)snd.b=[0,0,0,0,0,0,0]}}catch(e){}
+const neutral=()=>!snd.fx||(!snd.bass&&!snd.treble&&!snd.clar&&!snd.warm&&snd.wide===100&&!snd.pre&&!snd.lev&&snd.b.every(x=>!x));
+const dbv=x=>Math.pow(10,x/20);
+let ctx=null,eng=null;
+function ensureEngine(){
+  if(eng)return eng;
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
+  try{try{ctx=new AC({latencyHint:'playback'})}catch(e){ctx=new AC()}
+    const bq=(type,f,q)=>{const n=ctx.createBiquadFilter();n.type=type;n.frequency.value=f;if(q)n.Q.value=q;return n};
+    const src=ctx.createMediaElementSource(au),pre=ctx.createGain();
+    const bass=bq('lowshelf',90),warm=bq('peaking',220,.8),bands=BANDS.map(f=>bq('peaking',f,1.1)),clar=bq('peaking',3500,.9),air=bq('highshelf',11000),treble=bq('highshelf',7500);
+    const split=ctx.createChannelSplitter(2),merge=ctx.createChannelMerger(2);
+    const mid=ctx.createGain(),sL=ctx.createGain(),sR=ctx.createGain(),side=ctx.createGain(),sInv=ctx.createGain();
+    mid.gain.value=.5;sL.gain.value=.5;sR.gain.value=-.5;sInv.gain.value=-1;
+    const comp=ctx.createDynamicsCompressor(),out=ctx.createGain();
+    let n=src;for(const x of [pre,bass,warm,...bands,clar,air,treble]){n.connect(x);n=x}
+    n.connect(split);split.connect(mid,0);split.connect(mid,1);split.connect(sL,0);split.connect(sR,1);sL.connect(side);sR.connect(side);side.connect(sInv);
+    mid.connect(merge,0,0);mid.connect(merge,0,1);side.connect(merge,0,0);sInv.connect(merge,0,1);
+    merge.connect(comp);comp.connect(out);out.connect(ctx.destination);
+    eng={pre,bass,warm,bands,clar,air,treble,side,comp,out};
+  }catch(e){eng=null;return null}
+  return eng}
+function applySnd(){
+  store.set('sm_snd',JSON.stringify(snd));
+  if(!eng){if(neutral())return;if(!ensureEngine())return}
+  const t=ctx.currentTime,on=!!snd.fx,set=(p,v)=>p.setTargetAtTime(v,t,.03);
+  set(eng.pre.gain,on?dbv(snd.pre):1);set(eng.bass.gain,on?snd.bass:0);set(eng.treble.gain,on?snd.treble:0);set(eng.warm.gain,on?snd.warm:0);
+  set(eng.clar.gain,on?snd.clar:0);set(eng.air.gain,on?snd.clar*.7:0);
+  eng.bands.forEach((b,i)=>set(b.gain,on?snd.b[i]:0));
+  set(eng.side.gain,on?snd.wide/100:1);
+  const c=eng.comp;
+  if(neutral()){set(c.threshold,0);set(c.ratio,1);set(c.knee,0);set(eng.out.gain,1)}
+  else if(snd.lev){set(c.threshold,-20);set(c.knee,14);set(c.ratio,3.5);set(c.attack,.01);set(c.release,.28);set(eng.out.gain,1.5)}
+  else{set(c.threshold,-2);set(c.knee,0);set(c.ratio,20);set(c.attack,.003);set(c.release,.1);set(eng.out.gain,1)}
+}
+const wake=()=>{if(!neutral()&&!eng)applySnd();if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{})};
+['click','touchend','pointerup'].forEach(ev=>document.addEventListener(ev,wake,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ctx&&ctx.state!=='running')ctx.resume().catch(()=>{})});
+au.addEventListener('play',()=>{if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{})});
+
+const SL=[['bass','Bass',-12,12,1,'dB'],['treble','Treble',-12,12,1,'dB'],['clar','Clarity',0,8,1,'dB'],['warm','Warmth',0,6,1,'dB'],['wide','Stereo width',0,200,5,'%'],['pre','Preamp',-9,6,1,'dB']];
+const row=(id,l,mn,mx,st)=>`<label class="sl"><span>${l}</span><input type="range" class="ctl" id="${id}" min="${mn}" max="${mx}" step="${st}"><output id="${id}o"></output></label>`;
+$('#sliders').innerHTML=SL.map(([k,l,mn,mx,st])=>row('s_'+k,l,mn,mx,st)).join('');
+$('#eqs').innerHTML=BANDS.map((f,i)=>row('b_'+i,BL[i],-12,12,1)).join('');
+$('#chips').innerHTML=Object.entries(PRESETS).map(([k,v])=>`<button class="chip" data-k="${k}" aria-pressed="false">${v.n}</button>`).join('');
+const fmtv=(v,u)=>(u==='dB'&&v>0?'+':'')+v+(u==='%'?'%':' dB');
+const fillP=el=>el.style.setProperty('--p',((el.value-el.min)/(el.max-el.min)*100)+'%');
+function syncSnd(){
+  SL.forEach(([k,,,,,u])=>{const el=$('#s_'+k);el.value=snd[k];fillP(el);$('#s_'+k+'o').textContent=fmtv(+snd[k],u)});
+  BANDS.forEach((f,i)=>{const el=$('#b_'+i);el.value=snd.b[i];fillP(el);$('#b_'+i+'o').textContent=fmtv(+snd.b[i],'dB')});
+  $$('#chips .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.k===snd.preset));
+  $('#fxOn').setAttribute('aria-pressed',!!snd.fx);$('#levOn').setAttribute('aria-pressed',!!snd.lev)}
+function usePreset(k){const v=PRESETS[k];snd={...snd,...v,b:[...v.b],preset:k};delete snd.n;syncSnd();applySnd()}
+$('#chips').onclick=e=>{const c=e.target.closest('.chip');if(c)usePreset(c.dataset.k)};
+$('#setBody').addEventListener('input',e=>{const el=e.target;if(!el.classList||!el.classList.contains('ctl'))return;
+  const v=+el.value;if(el.id.startsWith('s_'))snd[el.id.slice(2)]=v;else snd.b[+el.id.slice(2)]=v;
+  snd.preset='custom';syncSnd();applySnd()});
+$('#fxOn').onclick=()=>{snd.fx=snd.fx?0:1;syncSnd();applySnd()};
+$('#levOn').onclick=()=>{snd.lev=snd.lev?0:1;snd.preset='custom';syncSnd();applySnd()};
+$('#sndReset').onclick=()=>usePreset('flat');
+syncSnd();
+$('#bSet').onclick=()=>{$('#set').hidden=false};
+$('#setClose').onclick=()=>{$('#set').hidden=true};
+$('#set').onclick=e=>{if(e.target===$('#set'))$('#set').hidden=true};
+
+/* start screen */
+const spl=$('#splash');let splGone=false;
+function hideSplash(){if(splGone)return;splGone=true;spl.classList.add('out');setTimeout(()=>spl.remove(),700)}
+spl.onclick=hideSplash;spl.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hideSplash()}};
+setTimeout(hideSplash,3400);
 
 /* clock, night counter, battery */
 function tick(){const d=new Date();let h=d.getHours();const ap=h<12?'AM':'PM';h=h%12||12;$('#hr').textContent=h+' '+ap}
