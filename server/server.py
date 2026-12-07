@@ -40,6 +40,16 @@ TTL = int(os.environ.get("JOB_TTL", "1800"))
 YTDLP = os.environ.get("YTDLP", "yt-dlp")
 EXTRA = shlex.split(os.environ.get("YTDLP_ARGS", ""))
 
+# Optional YouTube login: paste the contents of a cookies.txt into the COOKIES_TXT env var.
+_ck = os.environ.get("COOKIES_TXT", "").strip()
+if _ck:
+    if "\\n" in _ck and "\n" not in _ck:  # newlines pasted as literal \n
+        _ck = _ck.replace("\\n", "\n").replace("\\t", "\t")
+    _p = Path("/tmp/molly_cookies.txt")
+    _p.write_text(_ck + "\n", encoding="utf-8")
+    _p.chmod(0o600)
+    EXTRA += ["--cookies", str(_p)]
+
 JOBS = {}
 LOCK = threading.Lock()
 SLOTS = threading.Semaphore(2)  # at most two jobs download at once
